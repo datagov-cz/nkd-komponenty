@@ -34,7 +34,6 @@ Dle konfigurace.
 
 ## Vstupní body
 
-
 ## Poznámky pro vývoj
 
 - Soubor `configuration.json` je tvořen z `configuration.template.json` nahrazením `{LDF_}` za obsah proměnných prostředí.

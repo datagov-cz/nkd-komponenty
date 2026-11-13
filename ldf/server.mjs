@@ -154,6 +154,9 @@ function startHttpServer() {
   app.listen(configuration.host.port, () => {
     const port = configuration.host.port;
     console.log(`${timestamp()} Control HTTP server listening on port ${port}.`);
+    if (configuration.host.token === "") {
+      console.warn(`${timestamp()} RELOAD_TOKEN is empty, reload is unprotected.`);
+    }
   });
 
 }
