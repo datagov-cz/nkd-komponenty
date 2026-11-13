@@ -93,6 +93,8 @@ async function prepareConfiguration(ldf) {
 
 /**
  * Replace all occurrences of "{KEY}" in given JavaScript object.
+ *
+ * @param {any} value
  */
 function replaceTemplates(value, replacements) {
   if (value == null || undefined) {
