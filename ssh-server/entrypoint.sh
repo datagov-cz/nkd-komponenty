@@ -13,7 +13,7 @@ fi
 
 # Create the user only on the first start, the container may be restarted.
 if ! id sshuser >/dev/null 2>&1; then
-  addgroup --gid "$USER" sshuser
+  groupadd --gid "$USER" sshuser
   useradd --gid sshuser --uid "$USER" --create-home sshuser
 fi
 
