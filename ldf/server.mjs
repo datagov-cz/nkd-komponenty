@@ -25,13 +25,6 @@ const configuration = {
   },
 };
 
-const state = {
-  // When reloading we need to delete files and restart the ldf-server.
-  reloading: false,
-  // Holds ldf-server.
-  ldfProcess: null,
-};
-
 function filterKeysWithPrefix(object, prefix) {
   const filtered = {};
   for (const [key, value] of Object.entries(object)) {
@@ -42,12 +35,45 @@ function filterKeysWithPrefix(object, prefix) {
   return filtered;
 }
 
+const state = {
+  // When reloading we need to delete files and restart the ldf-server.
+  reloading: false,
+  // Set when the application is shutting down.
+  shuttingDown: false,
+  // Holds ldf-server.
+  ldfProcess: null,
+};
+
 (async function main() {
+  // Node.js running as PID 1 ignores signals without a handler,
+  // so we need to handle them to stop on "docker stop".
+  process.on("SIGTERM", shutdown);
+  process.on("SIGINT", shutdown);
+  //
   configuration.ldf.configurationFilePath =
     await prepareConfiguration(configuration.ldf);
   startLinkedDataFragmentServer();
   startHttpServer();
 })();
+
+function shutdown(signal) {
+  console.log(`${timestamp()} Received ${signal}, stopping.`);
+  if (state.shuttingDown) {
+    return;
+  }
+  state.shuttingDown = true;
+  if (state.ldfProcess === null) {
+    // The ldf-server has not been started yet.
+    process.exit(0);
+  }
+  // The close handler terminates the main process once ldf-server exits.
+  state.ldfProcess.kill("SIGTERM");
+  // Do not wait forever for ldf-server.
+  setTimeout(() => {
+    console.error(`${timestamp()} The ldf did not exit within ${configuration.ldf.restartTimeout} ms, terminating main process.`);
+    process.exit(1);
+  }, configuration.ldf.restartTimeout).unref();
+}
 
 async function prepareConfiguration(ldf) {
   // We can do sync operation here.
@@ -117,14 +143,18 @@ function startLinkedDataFragmentServer() {
 
   ldfProcess.on("close", (code, signal) => {
     console.log(`${timestamp()} ldf: Child process exited with code '${code}' and signal '${signal}'.`);
-    if (state.reloading) {
+    if (state.shuttingDown) {
+      // The stop was requested, so this is not a failure.
+      process.exit(0);
+    } else if (state.reloading) {
       // This is part of the reload.
       return;
+    } else {
+      console.log(`${timestamp()} Terminating main process.`)
+      // When killed by a signal, code is null.
+      // Use the shell convention 128 + signal number.
+      process.exit(code ?? 128 + (os.constants.signals[signal] ?? 0));
     }
-    console.log(`${timestamp()} Terminating main process`)
-    // When killed by a signal, code is null.
-    // Use the shell convention 128 + signal number.
-    process.exit(code ?? 128 + (os.constants.signals[signal] ?? 0));
   });
 
   state.ldfProcess = ldfProcess;
@@ -174,6 +204,10 @@ async function restartLinkedDataFragmentServer() {
     console.error(`${timestamp()} Reload ignored as we are reloading already.`)
     return;
   }
+  if (state.shuttingDown) {
+    console.error(`${timestamp()} Reload ignored as we are shutting down.`)
+    return;
+  }
   // This tell us that it is ok if the ldf-server process ends.
   state.reloading = true;
   // Wait for the old process to exit, but at most restartTimeout.
@@ -196,6 +230,11 @@ async function restartLinkedDataFragmentServer() {
     // We shutdown whole application.
     console.error(`${timestamp()} The ldf did not exit within ${configuration.ldf.restartTimeout} ms, terminating main process.`);
     process.exit(1);
+  }
+  if (state.shuttingDown) {
+    // Shutdown was requested during the reload, do not start a new process.
+    console.log(`${timestamp()} Terminating main process`)
+    process.exit(0);
   }
   // Start the server again.
   startLinkedDataFragmentServer();
