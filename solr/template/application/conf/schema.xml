@@ -26,9 +26,9 @@
       </analyzer>
     </fieldType>
 
-    <fieldType name="string_icu_cs" class="solr.ICUCollationField" strength="primary" locale="cs"/>
+    <fieldType name="string_icu_cs" class="solr.ICUCollationField" strength="primary" alternate="shifted" locale="cs" sortMissingLast="true"/>
 
-    <fieldType name="string_icu_en" class="solr.ICUCollationField" strength="primary" locale="en"/>
+    <fieldType name="string_icu_en" class="solr.ICUCollationField" strength="primary" alternate="shifted" locale="en" sortMissingLast="true"/>
 
     <fieldType name="string" class="solr.StrField" sortMissingLast="true" docValues="true"/>
 
@@ -104,19 +104,17 @@
 
   </fields>
 
-  <copyField source="title_cs" dest="title_cs_sort"/>
+  <!-- title_*_sort is cloned from title_* by the update chain in solrconfig.xml. -->
 
   <copyField source="title_cs" dest="title_cs_query"/>
 
   <copyField source="title_en" dest="title_en_query"/>
 
-  <copyField source="title_en" dest="title_en_sort"/>
-
   <copyField source="title_cs" dest="_text_"/>
 
-  <copyField source="description_cs" dest="_text_"/>
-
   <copyField source="title_en" dest="_text_"/>
+
+  <copyField source="description_cs" dest="_text_"/>
 
   <copyField source="description_en" dest="_text_"/>
 

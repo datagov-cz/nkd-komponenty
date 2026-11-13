@@ -49,10 +49,44 @@
     </arr>
   </updateProcessor>
 
+  <!-- Prepare title_*_sort fields used for sorting. -->
+  <updateProcessor
+    class="solr.CloneFieldUpdateProcessorFactory"
+    name="clone-title-cs-sort"
+  >
+    <str name="source">title_cs</str>
+    <str name="dest">title_cs_sort</str>
+  </updateProcessor>
+  <updateProcessor
+    class="solr.TrimFieldUpdateProcessorFactory"
+    name="trim-sort"
+  >
+    <str name="fieldName">title_cs_sort</str>
+  </updateProcessor>
+  <!-- Values which were only white space are now empty, remove them so they sort last. -->
+  <updateProcessor
+    class="solr.RemoveBlankFieldUpdateProcessorFactory"
+    name="remove-blank-sort"
+  >
+    <str name="fieldName">title_cs_sort</str>
+  </updateProcessor>
+  <!--
+    Prefix values that do not start with a letter or digit with U+10FFFF.
+    This is an unassigned code point, ICU collation sorts it after all letters.
+  -->
+  <updateProcessor
+    class="solr.RegexReplaceProcessorFactory"
+    name="special-last-sort"
+  >
+    <str name="fieldName">title_cs_sort</str>
+    <str name="pattern">^(?=[^\p{L}\p{N}])</str>
+    <str name="replacement">&#x10FFFF;</str>
+  </updateProcessor>
+
   <updateRequestProcessorChain
     name="nkod-request-professor-chai"
     default="true"
-    processor="uuid,remove-blank,parse-boolean,parse-date"
+    processor="uuid,remove-blank,parse-boolean,parse-date,clone-title-cs-sort,trim-sort,remove-blank-sort,special-last-sort"
   >
     <processor class="solr.LogUpdateProcessorFactory"/>
     <processor class="solr.DistributedUpdateProcessorFactory"/>
