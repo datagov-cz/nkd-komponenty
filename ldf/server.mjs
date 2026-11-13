@@ -9,7 +9,11 @@ const configuration = {
   ldf: {
     // HTTP port for Linked Data Fragments server.
     port: parseInt(process.env.LDF_PORT ?? 3000),
+    // Number of worker threads.
     workers: parseInt(process.env.LDF_WORKERS ?? 4),
+    // Time in milliseconds to wait for ldf-server to exit after SIGTERM on reload.
+    restartTimeout: parseInt(process.env.LDF_RESTART_TIMEOUT ?? 60000),
+    // Configuration from env. variables.
     config: filterKeysWithPrefix(process.env, "LDF_"),
     // Path to ldf-server configuration.
     configurationFilePath: null,
@@ -23,8 +27,6 @@ const configuration = {
 const state = {
   // When reloading we need to delete files and restart the ldf-server.
   reloading: false,
-  terminated: false,
-  indexRemoved: false,
   // Holds ldf-server.
   ldfProcess: null,
 };
@@ -114,17 +116,12 @@ function startLinkedDataFragmentServer() {
 
   ldfProcess.on("close", (code) => {
     console.log(`${timestamp()} ldf: Child process exited with code '${code}'.`);
-    if (!state.reloading) {
-      console.log(`${timestamp()} Terminating main process`)
-      process.exit(code);
+    if (state.reloading) {
+      // This is part of the reload.
+      return;
     }
-    if (state.indexRemoved) {
-      // File has been removed before process termination.
-      // Thus we can start a new process.
-      startLinkedDataFragmentServer();
-    } else {
-      state.reloading = true;
-    }
+    console.log(`${timestamp()} Terminating main process`)
+    process.exit(code);
   });
 
   state.ldfProcess = ldfProcess;
@@ -158,31 +155,53 @@ function startHttpServer() {
 
 }
 
-function restartLinkedDataFragmentServer() {
+async function restartLinkedDataFragmentServer() {
+  // We originally just use SIGHUP for @ldf/server to restart.
+  // See https://www.npmjs.com/package/ldf-server
+  // Quote: If you send the server a SIGHUP signal it will reload by replacing its workers.
+  // But sometimes the @ldf/server use all memory and crashed.
+  // As a solution we just restart the whole server manually.
+  // Stop, remove the index, restart.
   console.log(`${timestamp()} Executing reload.`);
   if (state.reloading) {
     // We are already reloading!
+    console.error(`${timestamp()} Reload ignored as we are reloading already.`)
     return;
   }
-  // This tell us that it is ok if the main thread ends.
+  // This tell us that it is ok if the ldf-server process ends.
   state.reloading = true;
-  state.terminated = false;
-  state.indexRemoved = false;
-  // Terminate old process.
+  // Wait for the old process to exit, but at most restartTimeout.
+  const exited = new Promise(resolve =>
+    state.ldfProcess.once("close", () => resolve(true)));
+  let timer;
+  const timedOut = new Promise(resolve => {
+    timer = setTimeout(
+      () => resolve(false),
+      configuration.ldf.restartTimeout);
+  });
+  // Try to terminate the old process.
   console.log(`${timestamp()} Sending SIGTERM to ldf.`);
   state.ldfProcess.kill("SIGTERM");
-  // Remove index file.
-  // We originally just use SIGHUP for @ldf/server.
-  // But sometimes the @ldf/server use all memory and crashed, this should help.
+  const hasExited = await Promise.race([exited, timedOut]);
+  clearTimeout(timer);
+  await removeIndexFile();
+  if (!hasExited) {
+    // The @ldf/server has not exited in time.
+    // We shutdown whole application.
+    console.error(`${timestamp()} The ldf did not exit within ${configuration.ldf.restartTimeout} ms, terminating main process.`);
+    process.exit(1);
+  }
+  // Start the server again.
+  startLinkedDataFragmentServer();
+}
+
+async function removeIndexFile() {
+  // Index file name is derived from 'hdtFile' in configuration.template.json.
   const indexFile = "/data/nkod.hdt.index.v1-1";
-  fileSystem.unlink(indexFile, () => {
+  try {
+    await fileSystem.promises.unlink(indexFile);
     console.log(`${timestamp()} Index file "${indexFile}" has been removed.`);
-    if (state.terminated === true) {
-      // The process has been terminated before we deleted the file.
-      // Thus we can start a new thread.
-      startLinkedDataFragmentServer();
-    } else {
-      state.indexRemoved = true;
-    }
-  });
+  } catch (error) {
+    console.error(`${timestamp()} Can't remove index file "${indexFile}".`, error.message);
+  }
 }
