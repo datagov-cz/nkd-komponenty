@@ -4,9 +4,8 @@ FROM ubuntu:25.10
 RUN apt-get update && \
   apt-get install -y openssh-server
 
-# Allow password authentication
-RUN sed -i 's/#PasswordAuthentication yes/PasswordAuthentication yes/' /etc/ssh/sshd_config && \
-  sed -i 's/PermitRootLogin prohibit-password/PermitRootLogin no/' /etc/ssh/sshd_config
+# Configure SSH server configuration.
+COPY ./sshd_config.d/ /etc/ssh/sshd_config.d/
 
 # Copy entrypoint
 WORKDIR /opt/openssh-server
