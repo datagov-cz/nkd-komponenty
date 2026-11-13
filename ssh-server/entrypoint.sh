@@ -21,4 +21,5 @@ fi
 echo "sshuser:$PASSWORD" | chpasswd
 
 # Start SSH server, exec so it receives signals as PID 1.
-exec /usr/sbin/sshd -D
+# Use '-e' to log to standard error, as there is no syslog in the container.
+exec /usr/sbin/sshd -D -e
