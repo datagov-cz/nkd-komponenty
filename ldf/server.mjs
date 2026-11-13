@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import fileSystem from "node:fs";
+import os from "node:os";
 
 import express from "express";
 
@@ -114,14 +115,16 @@ function startLinkedDataFragmentServer() {
     console.error(`${timestamp()} ldf:stderr: ${data.toString().trim()}`);
   });
 
-  ldfProcess.on("close", (code) => {
-    console.log(`${timestamp()} ldf: Child process exited with code '${code}'.`);
+  ldfProcess.on("close", (code, signal) => {
+    console.log(`${timestamp()} ldf: Child process exited with code '${code}' and signal '${signal}'.`);
     if (state.reloading) {
       // This is part of the reload.
       return;
     }
     console.log(`${timestamp()} Terminating main process`)
-    process.exit(code);
+    // When killed by a signal, code is null.
+    // Use the shell convention 128 + signal number.
+    process.exit(code ?? 128 + (os.constants.signals[signal] ?? 0));
   });
 
   state.ldfProcess = ldfProcess;
