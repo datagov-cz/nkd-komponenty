@@ -204,8 +204,8 @@ server {
     add_header X-Robots-Tag noindex always;
 
     sub_filter_once off;
-    sub_filter 'href="http://data.gov.cz' 'href="https://data.gov.cz';
-    sub_filter 'src="http://data.gov.cz' 'src="https://data.gov.cz';
+    sub_filter 'href="http://$DATA_PORTAL_DOMAIN_NAME' 'href="https://$DATA_PORTAL_DOMAIN_NAME';
+    sub_filter 'src="http://$DATA_PORTAL_DOMAIN_NAME' 'src="https://$DATA_PORTAL_DOMAIN_NAME';
 
     vhost_traffic_status_filter_by_set_key "facet" location::virtuoso;
   }
