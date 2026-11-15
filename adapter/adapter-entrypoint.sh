@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 # All configuration is required, see README.md.
 : "${MS_APPLICATION:?MS_APPLICATION must be set}"
@@ -23,4 +23,11 @@ su nkd /opt/adapter/initialize-volumes.sh
 env | grep -E '^(MS_|ISDS_|JAVA_HOME=)' >> /etc/environment
 
 # Run cron in the foreground.
-cron -f
+cron -f &
+
+# Stop cron on "docker stop" or K8S termination.
+trap 'kill $(jobs -p) 2>/dev/null; exit 0' TERM INT
+
+# When cron exits, exit too, so the container is restarted.
+wait -n
+exit 1

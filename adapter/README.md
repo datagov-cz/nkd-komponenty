@@ -3,18 +3,19 @@
 Tato komponenta obsahuje následující adaptéry na externí služby:
 - ms-adaptér -
   [Adaptér pro přístup ke službám skrze Microsoft Graph API](https://github.com/datagov-cz/ms-adapter/) je spouštěný ve dvou režimech.
-  První umožňuje stažení seznamu (registrovaných aplikací), druhý pak adresáře (přílohy k registracím),
-  V prvním režimu provádí stáhnutí seznamu registrovaných aplikací, ve druhém pak obrázkových příloh.
-- isds-adapter -
+  V prvním režimu stahuje seznamy (registrované aplikace, návrhy datových sad, povolené poskytovatele), ve druhém obsah adresáře (obrázky k aplikacím).
+- isds-adaptér -
   [Adaptér pro stažení datových zpráv](https://github.com/datagov-cz/isds-adapter/).
 
 ## Konfigurace
 
-Spouštění adaptérů je zajištěné pomocí Cronu jehož konfigurace je v souboru `./crontab`.
+Spouštění adaptérů zajišťuje Cron, jehož konfigurace je v souboru `./crontab`.
+Adaptéry se spouští každé dvě hodiny, rotace logů probíhá první den v měsíci.
 
-Konfigurace předaná isds-adaptéru je uložena v `/opt/isds-adapter/configuration.properties`.
-V tomto souboru jsou definovány i cestu k načtení certifikátů a uložení stažených zpráv.
-Ve výchozím nastavení se certifikáty čtou z adresáře `/data/certificates`, který je naplněný certifikáty z `./certificates` v tomto repositáři.
+Konfigurace isds-adaptéru je uložena v `/opt/isds-adapter/configuration.properties`, zdrojový soubor je `./isds-adapter/configuration.properties`.
+Přihlašovací údaje a URL jsou do konfigurace doplněny z proměnných prostředí `ISDS_*`.
+Při každém spuštění jsou staženy zprávy za posledních 24 hodin s anotací pomocí (`ISDS_ANNOTATION_FILTER`), výchozí hodnota je `nkod` nebo `nkd`.
+Pro HTTPS spojení isds-adaptér používá výchozí certifikáty Javy, žádné další certifikáty nejsou potřeba.
 
 Obsah `.env` souboru:
 ```ini
@@ -38,7 +39,7 @@ MS_APPLICATIONS_LIST=
 MS_APPLICATIONS_PATH=
 
 # Odpovídá argumentu "list" jak je popsán v dokumentaci k ms-adaptéru.
-# Jedná se o list s registracemi aplikací.
+# Jedná se o list s návrhy datových sad k otevření.
 MS_SUGGESTIONS_LIST=
 
 # Odpovídá argumentu "list" jak je popsán v dokumentaci k ms-adaptéru.
@@ -49,28 +50,38 @@ MS_ALLOWED_PUBLISHERS_LIST=
 ISDS_LOGIN=
 ISDS_PASSWORD=
 ISDS_URL=
+# Nepovinné, přepíše filtr anotací z konfigurace (výchozí "nkod, nkd").
+ISDS_ANNOTATION_FILTER=
 ```
+
+Všechny proměnné kromě `ISDS_ANNOTATION_FILTER` jsou povinné, bez nich se kontejner nespustí.
 
 ## Datová úložiště
 
-Veškerá stažená data jsou uložena v adresáři `/data/adapter/` následujícím způsobem:
-- `/data/adapter/applications/content.trig` -
-  List registrovaných aplikací.
-- `/data/adapter/applications-images/` -
-  Přílohy k registrovaným aplikacím.
-- `/data/adapter/registrations` -
-  Datové zprávy, nastaveno v konfiguraci isds-adaptéru.
-- `/data/adapter/suggestions/content.trig` -
-  List registrovaných požadavků na zveřejnění datových sad.
-- `/data/adapter/suggestions/allowed-publishers.trig` -
-  List povolených poskytovatelů.
+Veškerá data jsou uložena v adresáři `/data/` následujícím způsobem:
+- `/data/applications/content.trig` -
+  Seznam registrovaných aplikací.
+- `/data/applications-images/` -
+  Obrázky k registrovaným aplikacím.
+- `/data/suggestions/content.trig` -
+  Seznam návrhů na zveřejnění datových sad.
+- `/data/allowed-publishers/content.trig` -
+  Seznam povolených poskytovatelů.
+- `/data/registrations/messages/` a `/data/registrations/attachments/` -
+  Datové zprávy a jejich přílohy, nastaveno v konfiguraci isds-adaptéru.
+- `/data/registration-manager/messages/` a `/data/registration-manager/attachments/` -
+  Adresáře pro komponentu nkd-registration-manager, která sdílí toto úložiště.
+- `/data/log/` -
+  Logy, viz níže.
 
-Aplikace běží pod uživatelem 5987:5987 pro kterého je třeba nastavit práva v datovém úložišti.
+Adresáře jsou vytvořeny při startu kontejneru.
+Aplikace běží pod uživatelem `5987:5987`, pro kterého je třeba nastavit práva v datovém úložišti.
 
 ## Logování
 
-Adaptéry zapisují logy ve formát JSON do adresáře `/data/log/`.
-Jedná se o přesměrování výstupu z adaptérů a je tedy třeba zajistit jeho pravidelné mazání, či rotaci.
+Výstup každého adaptéru je zapisován do vlastního souboru v adresáři `/data/log/`, jeden JSON objekt na řádek.
+Logy jsou rotovány skriptem `rotate-logs.sh` první den v měsíci, starší logy jsou komprimovány a ponecháno je posledních 12 (přibližně rok historie).
+Výstup samotné rotace je zapisován do `/data/log/rotate-logs.log`, který se nerotuje.
 
 ## Porty
 
@@ -86,8 +97,10 @@ Tento image nevystavuje žádné porty.
   Stáhne seznam navržených datových sad pro zveřejnění.
 - `/opt/adapter/allowed-publishers-list.sh`
   Stáhne seznam povolených poskytovatelů.
-- `/opt/adapter/isds.sh`
+- `/opt/adapter/registrations.sh`
   Stáhne zprávy z ISDS.
+- `/opt/adapter/rotate-logs.sh`
+  Provede rotaci logů.
 
 ## Poznámky pro vývoj
 

@@ -7,11 +7,13 @@ FROM ghcr.io/datagov-cz/isds-adapter:2026-09-21-b7685d0 AS isds-adapter
 FROM eclipse-temurin:25-jre-noble
 
 # Install cron.
-RUN apt-get update && apt-get install cron -y
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends cron \
+  && rm -rf /var/lib/apt/lists/*
 
 # Create user we use to run the scripts.
 ARG USER=5987
-RUN addgroup --gid $USER "nkd" \
+RUN groupadd --gid $USER "nkd" \
     && useradd --gid "nkd" --uid $USER "nkd" --create-home
 
 # Copy ms-adapter.
