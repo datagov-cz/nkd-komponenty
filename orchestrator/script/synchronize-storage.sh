@@ -1,6 +1,7 @@
 #!/bin/bash
 #
-# Rewrite local pipelines and templates in LinkedPipes:ETL from GitHub.
+# Copy pipelines and templates from GitHub to LinkedPipes:ETL storage.
+# Existing files are overwritten, files removed from the repository are kept.
 #
 
 set -e
@@ -8,15 +9,16 @@ set -e
 echo "New synchronization run started: $(date)"
 
 echo "Clone pipeline and templates definitions ..."
-mkdir -p /tmp/storage/
-cd /tmp/storage/
-git clone --branch $STORAGE_REPOSITORY_BRANCH $STORAGE_REPOSITORY ./
+
+# Remove the temporary data on exit, also when a command fails.
+WORK_DIR=$(mktemp -d)
+trap 'rm -rf "$WORK_DIR"' EXIT
+
+git clone --depth 1 --branch "$STORAGE_REPOSITORY_BRANCH" "$STORAGE_REPOSITORY" "$WORK_DIR"
 
 echo "Move data to storage directory ..."
-cp -r ./lp-etl/* /data/lp-etl/storage/
-
-echo "Remove temporary data ..."
-rm -rf /tmp/storage/
+mkdir -p /data/lp-etl/storage/
+cp -r "$WORK_DIR"/lp-etl/* /data/lp-etl/storage/
 
 echo "Reload LinkedPipes ETL ..."
-curl -X POST "$STORAGE_URL/api/v1/management/reload"
+curl --fail-with-body -sS -X POST "$STORAGE_URL/api/v1/management/reload"
