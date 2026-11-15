@@ -184,11 +184,11 @@ server {
     vhost_traffic_status_filter_by_set_key "sparql" location::virtuoso;
   }
 
-  location /sparql-graph-crud-auth {
+  location ^~ /sparql-graph-crud-auth {
     return 404;
   }
 
-  location /sparql-auth {
+  location ^~ /sparql-auth {
     return 404;
   }
 
@@ -248,11 +248,11 @@ server {
     vhost_traffic_status_filter_by_set_key "sparql" location::virtuoso;
   }
 
-  location /slovníky/sparql-graph-crud-auth {
+  location ^~ /slovníky/sparql-graph-crud-auth {
     return 404;
   }
 
-  location /slovníky/sparql-auth {
+  location ^~ /slovníky/sparql-auth {
     return 404;
   }
 
