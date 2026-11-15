@@ -3,11 +3,11 @@
 # Initialize volumes.
 su nkod /opt/orchestrator/initialize-volumes.sh
 
-# Prepare cron file to be used by the cron.
-crontab /etc/cron.d/lp-etl-crontab
-
-# Save current environment variables to be used by cron.
-env >> /etc/environment
+# Save LP_ETL_ environment variables to be used by cron jobs.
+# Known limitation: the variables are appended on every start,
+# so a restart that keeps the container filesystem (docker restart) adds duplicates.
+# The later values win, and in K8S every start gets a fresh filesystem.
+env | grep '^LP_ETL_' >> /etc/environment
 
 # Run cron in the foreground.
 cron -f

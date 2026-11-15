@@ -14,11 +14,11 @@ echo "Clone pipeline and templates definitions ..."
 WORK_DIR=$(mktemp -d)
 trap 'rm -rf "$WORK_DIR"' EXIT
 
-git clone --depth 1 --branch "$STORAGE_REPOSITORY_BRANCH" "$STORAGE_REPOSITORY" "$WORK_DIR"
+git clone --depth 1 --branch "$LP_ETL_STORAGE_REPOSITORY_BRANCH" "$LP_ETL_STORAGE_REPOSITORY" "$WORK_DIR"
 
 echo "Move data to storage directory ..."
 mkdir -p /data/lp-etl/storage/
 cp -r "$WORK_DIR"/lp-etl/* /data/lp-etl/storage/
 
 echo "Reload LinkedPipes ETL ..."
-curl --fail-with-body -sS -X POST "$STORAGE_URL/api/v1/management/reload"
+curl --fail-with-body -sS -X POST "$LP_ETL_STORAGE_URL/api/v1/management/reload"

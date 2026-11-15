@@ -12,4 +12,4 @@ fi
 
 echo "Creating an execution for pipeline '$1' ..."
 # The pipeline URL is URL-encoded by curl.
-curl --fail-with-body -sS -X POST --url-query "pipeline=$1" "$FRONTEND_URL/api/v1/executions"
+curl --fail-with-body -sS -X POST --url-query "pipeline=$1" "$LP_ETL_FRONTEND_URL/api/v1/executions"

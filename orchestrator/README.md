@@ -15,12 +15,12 @@ Spouštění adaptérů je zajištěné Cronu jehož konfigurace je v souboru `/
 Obsah `.env` souboru:
 ```ini
 # Konfigurace přístupu k LinkedPipes:ETL.
-FRONTEND_URL=
-STORAGE_URL=
+LP_ETL_FRONTEND_URL=
+LP_ETL_STORAGE_URL=
 
 # Git repositář jako zdroj pipelines a templates.
-STORAGE_REPOSITORY_BRANCH=
-STORAGE_REPOSITORY=
+LP_ETL_STORAGE_REPOSITORY_BRANCH=
+LP_ETL_STORAGE_REPOSITORY=
 ```
 
 ## Datová úložiště
