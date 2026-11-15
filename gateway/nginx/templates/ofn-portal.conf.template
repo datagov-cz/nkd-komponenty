@@ -36,7 +36,7 @@ server {
 
   # nkd-design-system
 
-  location /assets/design-system {
+  location /assets/design-system/ {
     include hsts-cors.conf;
 
     proxy_cache global_cache;

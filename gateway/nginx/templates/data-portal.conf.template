@@ -93,7 +93,7 @@ server {
     vhost_traffic_status_filter_by_set_key "proxy" location::assets;
   }
 
-  location /assets/design-system {
+  location /assets/design-system/ {
     include hsts-cors.conf;
 
     proxy_cache global_cache;
