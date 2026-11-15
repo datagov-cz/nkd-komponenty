@@ -5,5 +5,11 @@
 
 set -e
 
-echo "Creating an execution for pipeline '$@' ..."
-curl -X POST "$FRONTEND_URL/api/v1/executions?pipeline=$@"
+if [ "$#" -ne 1 ]; then
+  echo "Usage: $0 {pipeline URL}" >&2
+  exit 1
+fi
+
+echo "Creating an execution for pipeline '$1' ..."
+# The pipeline URL is URL-encoded by curl.
+curl --fail-with-body -sS -X POST --url-query "pipeline=$1" "$FRONTEND_URL/api/v1/executions"
