@@ -1,5 +1,18 @@
 #!/bin/bash
 
+# All configuration is required, see README.md.
+: "${LP_ETL_FRONTEND_URL:?LP_ETL_FRONTEND_URL must be set}"
+: "${LP_ETL_STORAGE_URL:?LP_ETL_STORAGE_URL must be set}"
+: "${LP_ETL_STORAGE_REPOSITORY:?LP_ETL_STORAGE_REPOSITORY must be set}"
+: "${LP_ETL_STORAGE_REPOSITORY_BRANCH:?LP_ETL_STORAGE_REPOSITORY_BRANCH must be set}"
+
+# The crontab must be provided and define at least one job, see README.md.
+CRONTAB=/etc/cron.d/lp-etl-crontab
+if ! grep -qvE '^[[:space:]]*(#|$)' "$CRONTAB" 2>/dev/null; then
+  echo "No job defined in $CRONTAB, provide your own crontab, see README.md." >&2
+  exit 1
+fi
+
 # Initialize volumes.
 su nkod /opt/orchestrator/initialize-volumes.sh
 
