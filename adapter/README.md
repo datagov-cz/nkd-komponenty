@@ -90,3 +90,6 @@ Tento image nevystavuje žádné porty.
   Stáhne zprávy z ISDS.
 
 ## Poznámky pro vývoj
+
+- Úlohám spouštěným Cronem jsou předány pouze proměnné prostředí s prefixem `MS_` nebo `ISDS_` a proměnná `JAVA_HOME`.
+  Při přidání nové proměnné s jiným jménem je třeba upravit filtr v `adapter-entrypoint.sh`.

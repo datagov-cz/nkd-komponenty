@@ -27,22 +27,16 @@ RUN mkdir log \
   && chown -R nkd:nkd /data
 
 # Copy entrypoint.
-COPY ./adapter-entrypoint.sh/ /
-RUN chown nkd:nkd /adapter-entrypoint.sh && chmod 0744 /adapter-entrypoint.sh
+COPY --chmod=0755 ./adapter-entrypoint.sh /
 
 # Copy other script
 WORKDIR /opt/adapter/
 COPY ./script/* ./
 RUN chown nkd:nkd *.sh && chmod 0744 *.sh
 
-# Copy main script to be executed.
-COPY ./adapter-entrypoint.sh /
-RUN chmod u+x /adapter-entrypoint.sh
-
 # Setup cron.
 COPY crontab /etc/cron.d/adapter-cron-file
 RUN chmod 0644 /etc/cron.d/adapter-cron-file
-RUN crontab /etc/cron.d/adapter-cron-file
 
 # Set starting location.
 WORKDIR /

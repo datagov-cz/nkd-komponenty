@@ -1,3 +1,5 @@
+# Rotate logs on the first day of each month, before the first jobs of the day.
+5 0 1 * * nkd /opt/adapter/rotate-logs.sh >> /data/log/rotate-logs.log 2>&1
 # Define jobs to be executed.
 10 */2 * * * nkd /opt/adapter/applications-list.sh
 11 */2 * * * nkd /opt/adapter/applications-image.sh
