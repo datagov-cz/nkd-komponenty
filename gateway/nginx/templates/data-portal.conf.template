@@ -459,7 +459,7 @@ server {
   # caais
 
   location @caais_login_redirect {
-    return 302 /caais/login?redirect-url=$request_uri;
+    return 302 /caais/login?redirect-url=$escaped_request_uri;
   }
 
   location /caais/ {
