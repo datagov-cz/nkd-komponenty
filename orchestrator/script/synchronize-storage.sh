@@ -6,6 +6,11 @@
 
 set -e
 
+# When not run from a terminal (cron), send output to the container log.
+if [ ! -t 1 ]; then
+  exec >> /run/orchestrator-log 2>&1
+fi
+
 echo "New synchronization run started: $(date)"
 
 echo "Clone pipeline and templates definitions ..."

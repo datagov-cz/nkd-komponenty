@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 
 # Initialize volumes.
 su nkod /opt/orchestrator/initialize-volumes.sh
@@ -9,5 +9,21 @@ su nkod /opt/orchestrator/initialize-volumes.sh
 # The later values win, and in K8S every start gets a fresh filesystem.
 env | grep '^LP_ETL_' >> /etc/environment
 
+# Cron job output is forwarded to the container log through this pipe.
+# The pipe may already exist when the container filesystem is kept (docker restart).
+if [ ! -p /run/orchestrator-log ]; then
+  mkfifo -m 0620 /run/orchestrator-log
+fi
+chown root:nkod /run/orchestrator-log
+# Open read-write, so the reader does not stop when a job closes the pipe.
+cat <> /run/orchestrator-log &
+
 # Run cron in the foreground.
-cron -f
+cron -f &
+
+# Stop both on "docker stop" or K8S termination.
+trap 'kill $(jobs -p) 2>/dev/null; exit 0' TERM INT
+
+# When cron or the log reader exits, exit too, so the container is restarted.
+wait -n
+exit 1
