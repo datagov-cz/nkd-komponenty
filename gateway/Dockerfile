@@ -43,4 +43,7 @@ RUN rm /etc/nginx/conf.d/default.conf
 
 COPY ./nginx/ /etc/nginx/
 
+# Startup check of the required configuration.
+COPY --chmod=0755 ./entrypoint.d/ /docker-entrypoint.d/
+
 EXPOSE 80

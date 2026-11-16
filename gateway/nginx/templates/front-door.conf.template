@@ -1,0 +1,8 @@
+
+# Set is_our_front_door to 1 when the request came through our Azure Front Door profile.
+# Front Door sets X-Azure-FDID to the profile ID on every request, health probes included.
+# AFD_ID must not be empty, otherwise requests without the header would match, see entrypoint/05-check-environment.sh.
+map $http_x_azure_fdid $is_our_front_door {
+    default     0;
+    "$AFD_ID"   1;
+}

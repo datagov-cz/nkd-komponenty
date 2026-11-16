@@ -13,6 +13,11 @@ server {
 
   server_name  $DATA_PORTAL_DOMAIN_NAME;
 
+  # Accept only requests from our Azure Front Door profile, see front-door.conf.template.
+  if ($is_our_front_door = 0) {
+    return 403;
+  }
+
   # HTTP/2 over TCP
   listen 443 ssl ;
   listen [::]:443 ssl ;
