@@ -13,25 +13,10 @@ server {
 
   server_name  $DATA_PORTAL_DOMAIN_NAME;
 
-  # HTTP/2 over TCP (fallback)
+  # HTTP/2 over TCP
   listen 443 ssl ;
   listen [::]:443 ssl ;
   http2 on;
-
-  # HTTP/3 over QUIC (UDP)
-  listen 443 quic ;
-  listen [::]:443 quic ;
-  http3 on;
-
-  # QUIC retry for connection validation
-  quic_retry on;
-
-  # 0-RTT connection resumption
-  # ssl_early_data on;
-  # ssl_session_tickets on;
-
-  # Advertise HTTP/3 to clients
-  # add_header Alt-Svc 'h3=":443"; ma=86400' always;
 
   # We need bigger proxy buffer for SPARQL results.
   proxy_buffer_size         128k;
