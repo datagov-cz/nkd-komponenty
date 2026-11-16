@@ -133,7 +133,9 @@ server {
       rewrite (.*) https://$DATA_PORTAL_DOMAIN_NAME/sparql?query=define%20sql%3Adescribe-mode%20"CBD"%20%20DESCRIBE%20<$scheme://$host$request_uri>&output=application%2Fld%2Bjson ;
     }
 
-    proxy_pass http://nkd-virtuoso-ndc:8890/describe/?url=https://$DATA_PORTAL_DOMAIN_NAME$uri;
+    # Domain for $escaped_resource_iri, see njs/encode.js.
+    set $data_portal_domain $DATA_PORTAL_DOMAIN_NAME;
+    proxy_pass http://nkd-virtuoso-ndc:8890/describe/?url=$escaped_resource_iri;
     proxy_set_header   Host             $host;
     proxy_set_header   X-Real-IP        $remote_addr;
     proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
