@@ -1,14 +1,6 @@
 
 proxy_cache_path /var/cache/nginx/global_cache/ levels=1:2 keys_zone=global_cache:64m max_size=8g inactive=60m use_temp_path=off;
 
-# Access rate limits.
-# If "on" the limit_req_status has no effect.
-# When over limit just log a message for monitoring.
-limit_req_dry_run on;
-
-limit_req_zone $binary_remote_addr zone=perip_dataset:10m rate=10r/s;
-limit_req_zone $dataset_key zone=dataset_req:10m rate=300r/s;
-
 server {
 
   server_name  $DATA_PORTAL_DOMAIN_NAME;
@@ -57,11 +49,6 @@ server {
     proxy_intercept_errors              on;
 
     vhost_traffic_status_filter_by_set_key "dataset-list" location::catalog;
-
-    set $dataset_key "dataset";
-    limit_req zone=perip_dataset burst=20 nodelay;
-    limit_req zone=dataset_req burst=300 nodelay;
-    limit_req_status 429;
   }
 
   # nkd-design-system
