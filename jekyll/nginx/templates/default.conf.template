@@ -14,7 +14,7 @@ server {
   }
 
   # GitHub push webhook, handled by webhook running on localhost.
-  location = /api/on-github-push-data.php {
+  location = /api/on-github-push-data {
     limit_except POST {
       deny all;
     }
