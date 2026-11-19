@@ -6,3 +6,10 @@ map $http_x_azure_fdid $is_our_front_door {
     default     0;
     "$AFD_ID"   1;
 }
+
+# X-Forwarded-For for upstreams: the incoming value with the Front Door node appended.
+# $proxy_add_x_forwarded_for cannot be used, as $remote_addr is the Azure Front Door.
+map $http_x_forwarded_for $front_door_x_forwarded_for {
+    ""          $realip_remote_addr;
+    default     "$http_x_forwarded_for, $realip_remote_addr";
+}

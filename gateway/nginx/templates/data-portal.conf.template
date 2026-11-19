@@ -45,7 +45,7 @@ server {
     proxy_pass http://nkd-catalog;
     proxy_pass_request_headers          on;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     proxy_intercept_errors              on;
 
     vhost_traffic_status_filter_by_set_key "dataset-list" location::catalog;
@@ -64,7 +64,7 @@ server {
     proxy_pass http://nkd-design-system:81/;
     proxy_pass_request_headers          on;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     proxy_intercept_errors              on;
 
     vhost_traffic_status_filter_by_set_key "proxy" location::assets;
@@ -81,7 +81,7 @@ server {
     proxy_pass http://nkd-design-system/;
     proxy_pass_request_headers          on;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     proxy_intercept_errors              on;
 
     vhost_traffic_status_filter_by_set_key "proxy" location::assets;
@@ -95,7 +95,7 @@ server {
     proxy_pass http://nkd-graphql:8080;
     proxy_pass_request_headers          on;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     proxy_intercept_errors              on;
 
     vhost_traffic_status_filter_by_set_key "proxy" location::graphql;
@@ -115,7 +115,7 @@ server {
     proxy_pass http://nkd-virtuoso-ndc:8890/describe/?url=$escaped_resource_iri;
     proxy_set_header   Host             $host;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     proxy_pass_request_headers      on;
     proxy_redirect http://$DATA_PORTAL_DOMAIN_NAME https://$DATA_PORTAL_DOMAIN_NAME ;
     proxy_intercept_errors on;
@@ -135,7 +135,7 @@ server {
     proxy_pass http://nkd-virtuoso-ndc:8890;
     proxy_set_header   Host             $host;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     add_header X-Robots-Tag noindex always;
     proxy_intercept_errors              on;
     proxy_pass_request_headers          on;
@@ -153,7 +153,7 @@ server {
     proxy_pass http://nkd-virtuoso-ndc:8890;
     proxy_set_header   Host             $host;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     add_header X-Robots-Tag noindex always;
     proxy_intercept_errors              on;
     proxy_pass_request_headers          on;
@@ -179,7 +179,7 @@ server {
     proxy_pass http://nkd-virtuoso-ndc:8890$uri$is_args$args;
     proxy_set_header   Host             $host;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     proxy_pass_request_headers      on;
     proxy_intercept_errors on;
     add_header X-Robots-Tag noindex always;
@@ -201,7 +201,7 @@ server {
     proxy_pass http://nkd-virtuoso-vocabulary:8890/sparql;
     proxy_set_header   Host             $host;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     add_header X-Robots-Tag noindex always;
     proxy_intercept_errors              on;
     proxy_pass_request_headers          on;
@@ -219,7 +219,7 @@ server {
     proxy_pass http://nkd-virtuoso-vocabulary:8890/sparql-graph-crud;
     proxy_set_header   Host             $host;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     add_header X-Robots-Tag noindex always;
     proxy_intercept_errors              on;
     proxy_pass_request_headers          on;
@@ -267,7 +267,7 @@ server {
     proxy_pass http://nkd-catalog;
     proxy_pass_request_headers          on;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     proxy_intercept_errors              on;
 
     vhost_traffic_status_filter_by_set_key "assets" location::catalog;
@@ -284,7 +284,7 @@ server {
     proxy_pass http://nkd-catalog;
     proxy_pass_request_headers          on;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     proxy_intercept_errors              on;
 
     vhost_traffic_status_filter_by_set_key "api" location::catalog;
@@ -296,7 +296,7 @@ server {
     proxy_pass http://nkd-catalog;
     proxy_pass_request_headers          on;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     proxy_intercept_errors              on;
 
     vhost_traffic_status_filter_by_set_key "applications" location::catalog;
@@ -308,7 +308,7 @@ server {
     proxy_pass http://nkd-catalog;
     proxy_pass_request_headers          on;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     proxy_intercept_errors              on;
 
     vhost_traffic_status_filter_by_set_key "publishers" location::catalog;
@@ -320,7 +320,7 @@ server {
     proxy_pass http://nkd-catalog;
     proxy_pass_request_headers          on;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     proxy_intercept_errors              on;
 
     vhost_traffic_status_filter_by_set_key "keywords" location::catalog;
@@ -332,7 +332,7 @@ server {
     proxy_pass http://nkd-catalog;
     proxy_pass_request_headers          on;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     proxy_intercept_errors              on;
 
     vhost_traffic_status_filter_by_set_key "local-catalogs" location::catalog;
@@ -344,7 +344,7 @@ server {
     proxy_pass http://nkd-catalog;
     proxy_pass_request_headers          on;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     proxy_intercept_errors              on;
 
     vhost_traffic_status_filter_by_set_key "suggestions" location::catalog;
@@ -358,7 +358,7 @@ server {
     proxy_pass http://nkd-forms/;
     proxy_pass_request_headers          on;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     proxy_intercept_errors              on;
 
     vhost_traffic_status_filter_by_set_key "api" location::forms;
@@ -370,7 +370,7 @@ server {
     proxy_pass http://nkd-forms/;
     proxy_pass_request_headers          on;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     proxy_intercept_errors              on;
 
     vhost_traffic_status_filter_by_set_key "static" location::forms;
@@ -384,7 +384,7 @@ server {
     proxy_pass http://nkd-public-data/soubor/;
     proxy_pass_request_headers          on;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     proxy_intercept_errors              on;
   }
 
@@ -394,7 +394,7 @@ server {
     proxy_pass http://nkd-public-data/;
     proxy_pass_request_headers          on;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     proxy_intercept_errors              on;
   }
 
@@ -406,7 +406,7 @@ server {
     proxy_pass http://nkd-portal-data-gov-cz/api/on-github-push-data.php;
     proxy_pass_request_headers          on;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     proxy_intercept_errors              on;
   }
 
@@ -416,7 +416,7 @@ server {
     proxy_pass http://nkd-portal-data-gov-cz;
     proxy_pass_request_headers          on;
     proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $proxy_add_x_forwarded_for;
+    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
     proxy_intercept_errors              on;
   }
 
