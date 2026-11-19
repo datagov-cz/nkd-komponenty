@@ -1,5 +1,5 @@
 
-proxy_cache_path /var/cache/nginx/global_cache/ levels=1:2 keys_zone=global_cache:64m max_size=8g inactive=60m use_temp_path=off;
+proxy_cache_path /var/cache/nginx/global_cache/ levels=1:2 keys_zone=global_cache:64m max_size=4g inactive=60m use_temp_path=off;
 
 server {
 
@@ -16,16 +16,16 @@ server {
   http2 on;
 
   # We need bigger proxy buffer for SPARQL results.
-  proxy_buffer_size         128k;
-  proxy_buffers             4 256k;
-  proxy_busy_buffers_size   256k;
+  proxy_buffer_size 128k;
+  proxy_buffers 4 256k;
+  proxy_busy_buffers_size 256k;
 
   # TLS
-  ssl_certificate         /opt/ssl/data/tls.crt;
-  ssl_certificate_key     /opt/ssl/data/tls.key;
+  ssl_certificate /opt/ssl/data/tls.crt;
+  ssl_certificate_key /opt/ssl/data/tls.key;
 
   # Set custom DNS server resolver.
-  resolver     $RESOLVER valid=10s;
+  resolver $RESOLVER valid=10s;
 
   # We utilize custom error handling.
   proxy_intercept_errors on;
@@ -37,74 +37,43 @@ server {
     proxy_pass http://nkd-portal-data-gov-cz;
   }
 
-  # priority section as NginX checks in order
+  # Priority section as NginX checks in order.
+  # Listing most visited first give us slight performance boost.
 
   location ~ ^/((dataset|datová-sada|datasets|datové-sady).*) {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
     proxy_pass http://nkd-catalog;
-    proxy_pass_request_headers          on;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
-    proxy_intercept_errors              on;
-
-    vhost_traffic_status_filter_by_set_key "dataset-list" location::catalog;
   }
 
-  # nkd-design-system
+  # Proxy to nkd-design-system.
 
   location /assets/design-system/4.7/ {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
+    proxy_pass http://nkd-design-system:81/;
+    # This is unlikely to change.
     proxy_cache global_cache;
     proxy_cache_valid any 30m;
-    # We can use this for debugging.
-    # add_header X-Cache-Status $upstream_cache_status;
-
-    proxy_pass http://nkd-design-system:81/;
-    proxy_pass_request_headers          on;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
-    proxy_intercept_errors              on;
-
-    vhost_traffic_status_filter_by_set_key "proxy" location::assets;
   }
 
   location /assets/design-system/ {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
+    proxy_pass http://nkd-design-system/;
+    # This is unlikely to change.
     proxy_cache global_cache;
     proxy_cache_valid any 30m;
-    # We can use this for debugging.
-    # add_header X-Cache-Status $upstream_cache_status;
-
-    proxy_pass http://nkd-design-system/;
-    proxy_pass_request_headers          on;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
-    proxy_intercept_errors              on;
-
-    vhost_traffic_status_filter_by_set_key "proxy" location::assets;
   }
 
-  # nkd-graphql
+  # Proxy to nkd-graphql.
 
   location /graphql {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
     proxy_pass http://nkd-graphql:8080;
-    proxy_pass_request_headers          on;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
-    proxy_intercept_errors              on;
-
-    vhost_traffic_status_filter_by_set_key "proxy" location::graphql;
   }
 
-  # nkd-virtuoso-ndc
+  # Proxy to nkd-virtuoso-ndc.
 
   location ~ ^/((zdroj|slovník).*) {
-    include hsts-cors.conf;
+    include proxy-common.conf;
 
     if ($http_accept ~ "application/ld\+json") {
       rewrite (.*) https://$DATA_PORTAL_DOMAIN_NAME/sparql?query=define%20sql%3Adescribe-mode%20"CBD"%20%20DESCRIBE%20<$scheme://$host$request_uri>&output=application%2Fld%2Bjson ;
@@ -113,347 +82,207 @@ server {
     # Domain for $escaped_resource_iri, see njs/encode.js.
     set $data_portal_domain $DATA_PORTAL_DOMAIN_NAME;
     proxy_pass http://nkd-virtuoso-ndc:8890/describe/?url=$escaped_resource_iri;
-    proxy_set_header   Host             $host;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
-    proxy_pass_request_headers      on;
     proxy_redirect http://$DATA_PORTAL_DOMAIN_NAME https://$DATA_PORTAL_DOMAIN_NAME ;
-    proxy_intercept_errors on;
 
-    # sub_filter works only with uncompressed responses.
-    proxy_set_header   Accept-Encoding  "";
+    # The sub_filter works only with uncompressed responses.
+    proxy_set_header Accept-Encoding '';
     sub_filter_once off;
     sub_filter 'href="http://$DATA_PORTAL_DOMAIN_NAME' 'href="https://$DATA_PORTAL_DOMAIN_NAME';
     sub_filter 'src="http://$DATA_PORTAL_DOMAIN_NAME' 'src="https://$DATA_PORTAL_DOMAIN_NAME';
-
-    vhost_traffic_status_filter_by_set_key "resources" location::virtuoso;
   }
 
   location /sparql {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
     proxy_pass http://nkd-virtuoso-ndc:8890;
-    proxy_set_header   Host             $host;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
+    #
     add_header X-Robots-Tag noindex always;
-    proxy_intercept_errors              on;
-    proxy_pass_request_headers          on;
-    proxy_connect_timeout               2400;
-    proxy_send_timeout                  2400;
-    proxy_read_timeout                  2400;
-    send_timeout                        2400;
-
-    vhost_traffic_status_filter_by_set_key "sparql" location::virtuoso;
+    proxy_connect_timeout 2400;
+    proxy_send_timeout 2400;
+    proxy_read_timeout 2400;
+    send_timeout 2400;
   }
 
   location /sparql-graph-crud {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
     proxy_pass http://nkd-virtuoso-ndc:8890;
-    proxy_set_header   Host             $host;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
+    #
     add_header X-Robots-Tag noindex always;
-    proxy_intercept_errors              on;
-    proxy_pass_request_headers          on;
-    proxy_connect_timeout               2400;
-    proxy_send_timeout                  2400;
-    proxy_read_timeout                  2400;
-    send_timeout                        2400;
-
-    vhost_traffic_status_filter_by_set_key "sparql" location::virtuoso;
+    proxy_connect_timeout 2400;
+    proxy_send_timeout 2400;
+    proxy_read_timeout 2400;
+    send_timeout 2400;
   }
 
   location ^~ /sparql-graph-crud-auth {
+    include location-common.conf;
     return 404;
   }
 
   location ^~ /sparql-auth {
+    include location-common.conf;
     return 404;
   }
 
   location ~ ^/((fct|describe).*) {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
     proxy_pass http://nkd-virtuoso-ndc:8890$uri$is_args$args;
-    proxy_set_header   Host             $host;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
-    proxy_pass_request_headers      on;
-    proxy_intercept_errors on;
+    #
     add_header X-Robots-Tag noindex always;
-
     # sub_filter works only with uncompressed responses.
-    proxy_set_header   Accept-Encoding  "";
+    proxy_set_header Accept-Encoding '';
     sub_filter_once off;
     sub_filter 'href="http://$DATA_PORTAL_DOMAIN_NAME' 'href="https://$DATA_PORTAL_DOMAIN_NAME';
     sub_filter 'src="http://$DATA_PORTAL_DOMAIN_NAME' 'src="https://$DATA_PORTAL_DOMAIN_NAME';
-
-    vhost_traffic_status_filter_by_set_key "facet" location::virtuoso;
   }
 
-  # nkd-virtuoso-vocabulary
+  # Proxy to nkd-virtuoso-vocabulary.
 
   location = /slovníky/sparql {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
     proxy_pass http://nkd-virtuoso-vocabulary:8890/sparql;
-    proxy_set_header   Host             $host;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
+    #
     add_header X-Robots-Tag noindex always;
-    proxy_intercept_errors              on;
-    proxy_pass_request_headers          on;
-    proxy_connect_timeout               2400;
-    proxy_send_timeout                  2400;
-    proxy_read_timeout                  2400;
-    send_timeout                        2400;
-
-    vhost_traffic_status_filter_by_set_key "sparql" location::virtuoso;
+    proxy_connect_timeout 2400;
+    proxy_send_timeout 2400;
+    proxy_read_timeout 2400;
+    send_timeout 2400;
   }
 
   location = /slovníky/sparql-graph-crud {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
     proxy_pass http://nkd-virtuoso-vocabulary:8890/sparql-graph-crud;
-    proxy_set_header   Host             $host;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
+    #
     add_header X-Robots-Tag noindex always;
-    proxy_intercept_errors              on;
-    proxy_pass_request_headers          on;
-    proxy_connect_timeout               2400;
-    proxy_send_timeout                  2400;
-    proxy_read_timeout                  2400;
-    send_timeout                        2400;
-
-    vhost_traffic_status_filter_by_set_key "sparql" location::virtuoso;
+    proxy_connect_timeout 2400;
+    proxy_send_timeout 2400;
+    proxy_read_timeout 2400;
+    send_timeout 2400;
   }
 
   location ^~ /slovníky/sparql-graph-crud-auth {
+    include location-common.conf;
     return 404;
   }
 
   location ^~ /slovníky/sparql-auth {
+    include location-common.conf;
     return 404;
   }
 
-  # linked data fragments
+  # Proxy to nkd-ldf.
 
   location =/ldf {
-    include hsts-cors.conf;
-
-    # Access to /ldf produces: Resource not found No resource with URL /ldf was found.
+    include location-common.conf;
+    # Access to /ldf produces error:
+    # Resource not found No resource with URL /ldf was found.
+    # As a solution we just redirect to the right URL.
     return 302 /ldf/;
   }
 
   location /ldf/ {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
     proxy_pass http://nkd-ldf:3000;
-    proxy_pass_request_headers          on;
-    proxy_set_header   Host             $http_host;
-    proxy_intercept_errors              on;
-
-    vhost_traffic_status_filter_by_set_key "proxy" location::ldf;
   }
 
-  # nkd-catalog
+  # Proxy to nkd-catalog.
 
   location /assets/catalog {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
     proxy_pass http://nkd-catalog;
-    proxy_pass_request_headers          on;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
-    proxy_intercept_errors              on;
-
-    vhost_traffic_status_filter_by_set_key "assets" location::catalog;
   }
 
   location /api/v2/catalog/ {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
+    proxy_pass http://nkd-catalog;
+    # We cache the values here as this is hit with every landing page request.
     proxy_cache global_cache;
     proxy_cache_valid 200 5m;
-    # We can use this for debugging.
-    # add_header X-Cache-Status $upstream_cache_status;
-
-    proxy_pass http://nkd-catalog;
-    proxy_pass_request_headers          on;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
-    proxy_intercept_errors              on;
-
-    vhost_traffic_status_filter_by_set_key "api" location::catalog;
   }
 
   location ~ ^/((aplikace|application|detail-aplikace|application-detail).*) {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
     proxy_pass http://nkd-catalog;
-    proxy_pass_request_headers          on;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
-    proxy_intercept_errors              on;
-
-    vhost_traffic_status_filter_by_set_key "applications" location::catalog;
   }
 
   location ~ ^/((poskytovatelé|publishers).*) {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
     proxy_pass http://nkd-catalog;
-    proxy_pass_request_headers          on;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
-    proxy_intercept_errors              on;
-
-    vhost_traffic_status_filter_by_set_key "publishers" location::catalog;
   }
 
   location ~ ^/((klíčová-slova|keywords).*) {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
     proxy_pass http://nkd-catalog;
-    proxy_pass_request_headers          on;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
-    proxy_intercept_errors              on;
-
-    vhost_traffic_status_filter_by_set_key "keywords" location::catalog;
   }
 
   location ~ ^/((lokální-katalogy|local-catalogs).*) {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
     proxy_pass http://nkd-catalog;
-    proxy_pass_request_headers          on;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
-    proxy_intercept_errors              on;
-
-    vhost_traffic_status_filter_by_set_key "local-catalogs" location::catalog;
   }
 
   location ~ ^/((návrhy-na-datové-sady-k-otevření|suggestions-for-datasets-to-be-opened|návrh-na-datovou-sadu-k-otevření|suggestion-for-dataset-to-be-opened).*) {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
     proxy_pass http://nkd-catalog;
-    proxy_pass_request_headers          on;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
-    proxy_intercept_errors              on;
-
-    vhost_traffic_status_filter_by_set_key "suggestions" location::catalog;
   }
 
-  # nkd-forms
+  # Proxy to nkd-forms.
 
   location /api/v2/forms/ {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
     proxy_pass http://nkd-forms/;
-    proxy_pass_request_headers          on;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
-    proxy_intercept_errors              on;
-
-    vhost_traffic_status_filter_by_set_key "api" location::forms;
   }
 
   location /formulář/ {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
     proxy_pass http://nkd-forms/;
-    proxy_pass_request_headers          on;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
-    proxy_intercept_errors              on;
-
-    vhost_traffic_status_filter_by_set_key "static" location::forms;
   }
 
-  # nkd-public-data
+  # Proxy to nkd-public-data.
 
   location /soubor/ {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
     proxy_pass http://nkd-public-data/soubor/;
-    proxy_pass_request_headers          on;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
-    proxy_intercept_errors              on;
   }
 
   location /sitemaps/ {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
     proxy_pass http://nkd-public-data/;
-    proxy_pass_request_headers          on;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
-    proxy_intercept_errors              on;
   }
 
-  # nkd-portal-data-gov-cz
+  # Proxy to nkd-portal-data-gov-cz.
 
   location /api/v2/portal-data-gov-cz/reload {
-    include hsts-cors.conf;
-
-    proxy_pass http://nkd-portal-data-gov-cz/api/on-github-push-data.php;
-    proxy_pass_request_headers          on;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
-    proxy_intercept_errors              on;
+    include proxy-common.conf;
+    proxy_pass http://nkd-portal-data-gov-cz/api/on-github-push-data;
   }
 
   location / {
-    include hsts-cors.conf;
-
+    include proxy-common.conf;
     proxy_pass http://nkd-portal-data-gov-cz;
-    proxy_pass_request_headers          on;
-    proxy_set_header   X-Real-IP        $remote_addr;
-    proxy_set_header   X-Forwarded-For  $front_door_x_forwarded_for;
-    proxy_intercept_errors              on;
   }
 
-  # redirects
-
-  location ~ ^/otevřené-formální-normy/(.*)$ {
-    return 301 https://$OFN_PORTAL_DOMAIN_NAME/$1 ;
-  }
-
-  # registration manager
+  # Proxy to nkd-registration-manager.
 
   location /správa-registrací/ {
-    auth_request /authenticate;
+    include proxy-common.conf;
     proxy_pass http://nkd-registration-manager:5100/;
+    # Authentication.
+    auth_request /authenticate;
     auth_request_set $caais_token $upstream_http_x_caais_token;
     proxy_set_header x-caais-token $caais_token;
-
     error_page 401 = @caais_login_redirect;
-
-    vhost_traffic_status_filter_by_set_key "proxy" location::registration-manager;
   }
 
-  # caais
+  # Proxy to nkd-caais.
 
   location @caais_login_redirect {
     return 302 /caais/login?redirect-url=$escaped_request_uri;
   }
 
   location /caais/ {
+    include proxy-common.conf;
     proxy_pass http://nkd-caais-middleware:5000/;
-
-    # Set headers to pass to authorization service.
-    proxy_set_header Host             $host;
-    proxy_set_header X-Real-IP        $remote_addr;
-    proxy_set_header X-Forwarded-Uri  $request_uri;
-
-    vhost_traffic_status_filter_by_set_key "proxy" location::caais;
+    #
+    proxy_set_header X-Forwarded-Uri $request_uri;
   }
 
   location = /authenticate {
@@ -462,19 +291,25 @@ server {
 
     # Do not pass the body content.
     proxy_pass_request_body off;
-    proxy_set_header Content-Length "";
+    proxy_set_header Content-Length '';
 
     # Set headers to pass to authorization service.
-    proxy_set_header Host             $host;
-    proxy_set_header X-Real-IP        $remote_addr;
-    proxy_set_header X-Forwarded-Uri  $request_uri;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $front_door_x_forwarded_for;
+    proxy_set_header X-Request-ID $request_id;
+    proxy_set_header X-Forwarded-Uri $request_uri;
 
-    # Timeout.
+    # Timeout configuration.
     proxy_next_upstream error timeout http_500;
     error_page 500 = 503;
   }
 
-  # security and others
+  # Redirects, security, and others.
+
+  location ~ ^/otevřené-formální-normy/(.*)$ {
+    return 301 https://$OFN_PORTAL_DOMAIN_NAME/$1 ;
+  }
 
   location ~ ^.*/etc/passwd.* {
     return 403;
