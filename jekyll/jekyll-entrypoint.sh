@@ -12,12 +12,14 @@ if [ ! -d "/data/site/" ]; then
   chown www-data:www-data /data/site/
 fi
 
-# Download data portal content.
-if [ ! -d "/data/website/" ]; then
-  mkdir /data/website/
+# Prepare the repository, update-content.sh fetches and checks out the content.
+# Works for an existing directory too, for example an empty mounted volume.
+if [ ! -d "/data/website/.git/" ]; then
+  mkdir -p /data/website/
   chown www-data:www-data /data/website/
   su www-data -s /bin/sh -c "cd /data/website/ &&
-    git clone https://github.com/$GITHUB_REPOSITORY.git . "
+    git init --quiet &&
+    git remote add origin https://github.com/$GITHUB_REPOSITORY.git"
 fi
 
 # Build the website.
