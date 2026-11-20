@@ -18,6 +18,8 @@ WORKDIR /opt/jekyll
 RUN gem install bundler
 COPY ./jekyll/Gemfile ./jekyll/Gemfile.lock ./
 RUN bundle install
+# Build with the gems from Gemfile.lock, not the Gemfile in the website repository.
+ENV BUNDLE_GEMFILE=/opt/jekyll/Gemfile
 
 # Configure nginx, the template is rendered on start by the nginx entrypoint.
 RUN rm /etc/nginx/conf.d/default.conf

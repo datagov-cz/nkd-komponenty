@@ -1,22 +1,24 @@
 #!/bin/sh
 
 # Content is created and built as www-data.
-if [ ! -d "/data/" ]; then
-  # The image is running without the mount point.
-  mkdir /data/
-  chown www-data:www-data /data/
-fi
+for dir in /data/ /data/site/ /data/website/; do
+  if [ ! -d "$dir" ]; then
+    mkdir "$dir"
+    chown www-data:www-data "$dir"
+  fi
+done
 
-if [ ! -d "/data/site/" ]; then
-  mkdir /data/site/
-  chown www-data:www-data /data/site/
-fi
+# Mounted volumes must be writable by www-data.
+for dir in /data/ /data/site/ /data/website/; do
+  if ! su www-data -s /bin/sh -c "test -w $dir"; then
+    echo "$0: $dir is not writable by www-data (uid 33)" >&2
+    exit 1
+  fi
+done
 
 # Prepare the repository, update-content.sh fetches and checks out the content.
-# Works for an existing directory too, for example an empty mounted volume.
+# Works for an existing directory too.
 if [ ! -d "/data/website/.git/" ]; then
-  mkdir -p /data/website/
-  chown www-data:www-data /data/website/
   su www-data -s /bin/sh -c "cd /data/website/ &&
     git init --quiet &&
     git remote add origin https://github.com/$GITHUB_REPOSITORY.git"
