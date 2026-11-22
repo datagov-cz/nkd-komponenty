@@ -1,4 +1,4 @@
-name: Publish nkd-solr Docker image
+name: solr
 
 on:
   push:
@@ -10,7 +10,7 @@ on:
       - "develop"
 
 jobs:
-  build-and-push:
+  publish-docker:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
