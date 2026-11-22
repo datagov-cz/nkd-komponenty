@@ -1,7 +1,8 @@
 #!/bin/bash
-# Creates the core from a template, or re-syncs conf/ when the template changes.
-# The template must contain conf.sha256 file with hash.
-# When the core and template hash files do not match.
+# Creates the core from a template, or replaces it when the template changed.
+# Templates contain core.sha256 with a hash of their content, computed by hash_template.sh on image build.
+# When the hash in the core differs from the template, the core configuration is replaced by the template.
+# Data in the core are kept.
 
 # The script is sourced by run-initdb of the Solr image.
 # Run in a subshell, so the shell options and variables do not leak to the next scripts and Solr.
@@ -16,7 +17,6 @@ create_or_update_core() {
   local CORE_NAME=$1
   local TEMPLATE_DIRECTORY=$2
   local CORE_DIRECTORY="$DATA_DIR/$CORE_NAME"
-  local HASH_FILE="${CORE_DIRECTORY}/conf.sha256"
 
   if [ -d "$DATA_DIR/$CORE_NAME" ]; then
     # Get the hash for the core.
@@ -50,7 +50,7 @@ for TEMPLATE_DIRECTORY in "$TEMPLATE_DIR"/*/; do
     if [ -d "$TEMPLATE_DIRECTORY" ]; then
         #  Get directory name.
         CORE_NAME=$(basename "$TEMPLATE_DIRECTORY")
-        create_or_update_core $CORE_NAME $TEMPLATE_DIRECTORY
+        create_or_update_core "$CORE_NAME" "$TEMPLATE_DIRECTORY"
     fi
 done
 )
