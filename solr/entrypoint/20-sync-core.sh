@@ -3,6 +3,9 @@
 # The template must contain conf.sha256 file with hash.
 # When the core and template hash files do not match.
 
+# The script is sourced by run-initdb of the Solr image.
+# Run in a subshell, so the shell options and variables do not leak to the next scripts and Solr.
+(
 set -euo pipefail
 
 TEMPLATE_DIR="/opt/template"
@@ -50,3 +53,4 @@ for TEMPLATE_DIRECTORY in "$TEMPLATE_DIR"/*/; do
         create_or_update_core $CORE_NAME $TEMPLATE_DIRECTORY
     fi
 done
+)
