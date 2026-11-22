@@ -6,9 +6,6 @@ FROM solr:9.8.1
 # Entry point files.
 COPY --chown=solr:solr ./entrypoint/ /docker-entrypoint-initdb.d/
 
-# Configuration.
-COPY --chown=solr:solr ./log4j2.xml /var/solr/
-
 # Copy core definitions.
 COPY --chown=solr:solr ./template/ /opt/template/
 
