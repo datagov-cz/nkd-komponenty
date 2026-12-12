@@ -1,4 +1,4 @@
-FROM nginx:1.31.9
+FROM nginx:1.31.11
 
 # We need to remove the default server.
 RUN rm /etc/nginx/conf.d/default.conf
