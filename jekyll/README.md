@@ -47,6 +47,11 @@ JEKYLL_BUILD_CONFIGURATION=
   Odkaz `/data/site/current` ukazuje na poslední úspěšné sestavení a je přepnut až po jeho dokončení.
   Neúspěšné sestavení je smazáno a stránky se dál servírují z předchozího sestavení.
 
+- `/data/gems/{verze Ruby}`
+  Gemy, které vyžaduje `Gemfile` repositáře webových stránek a které chybí v image.
+  Adresáře pro jiné verze Ruby jsou při sestavení smazány.
+  Adresář lze kdykoliv smazat, chybějící gemy se při dalším sestavení znovu nainstalují.
+
 - `/data/update-content.lock`
   Zámek, který zajišťuje, že současně běží nejvýše jedno sestavení.
 
@@ -67,6 +72,8 @@ Komponenta poslouchá na následujících portech:
 
 ## Poznámky pro vývoj
 
-Sestavení používá gemy z `jekyll/Gemfile` a `jekyll/Gemfile.lock` v image, ne `Gemfile` z repositáře webových stránek.
-Nový Jekyll plugin je proto nutné přidat do `jekyll/Gemfile` a znovu sestavit image.
-Pokud se `Gemfile` v repositáři webových stránek liší od `jekyll/Gemfile`, sestavení vypíše varování.
+Gemy z `jekyll/Gemfile` a `jekyll/Gemfile.lock` jsou předinstalované v image adresáři `/opt/gems`, aby sestavení bylo rychlé.
+Před každým sestavením je do repositáře webových stránek zkopírován `jekyll/Gemfile.lock`, pokud ho repositář sám neverzuje.
+Bundler tak použije verze gemů z image a doinstaluje jen ty, které v image chybí.
+Doinstalované gemy jsou uloženy v `/data/gems`, k jejich instalaci je potřeba přístup na https://rubygems.org.
+Pokud repositář webových stránek používá gemy, které v image chybí, je vhodné je přidat do `jekyll/Gemfile` a znovu sestavit image.

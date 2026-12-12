@@ -1,4 +1,4 @@
-FROM nginx:1.31.9
+FROM nginx:1.31.11
 
 # Install packages.
 RUN apt-get update && \
@@ -6,6 +6,7 @@ RUN apt-get update && \
     build-essential \
     ca-certificates \
     git \
+    libssl-dev \
     ruby-full \
     webhook && \
   rm -rf /var/lib/apt/lists/*
@@ -14,12 +15,14 @@ RUN apt-get update && \
 RUN mkdir -p /var/www && chown www-data:www-data /var/www
 
 # Install Jekyll.
+# The gems are pre-installed to speed up the build, the website repository Gemfile is used at runtime.
+# Gems missing from the image are installed at runtime to /data/gems, see update-content.sh.
+ENV GEM_HOME=/opt/gems
+ENV PATH=/opt/gems/bin:$PATH
 WORKDIR /opt/jekyll
 RUN gem install bundler
 COPY ./jekyll/Gemfile ./jekyll/Gemfile.lock ./
 RUN bundle install
-# Build with the gems from Gemfile.lock, not the Gemfile in the website repository.
-ENV BUNDLE_GEMFILE=/opt/jekyll/Gemfile
 
 # Configure nginx, the template is rendered on start by the nginx entrypoint.
 RUN rm /etc/nginx/conf.d/default.conf

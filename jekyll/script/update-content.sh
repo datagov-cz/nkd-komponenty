@@ -26,10 +26,30 @@ cd /data/website/
 git fetch --all
 git checkout --force origin/$GITHUB_BRANCH
 
-# The build uses the gems from the image, see BUNDLE_GEMFILE in Dockerfile.
-if ! cmp -s Gemfile "$BUNDLE_GEMFILE"; then
-  echo "Warning: Gemfile in the website repository differs from the image, only gems from jekyll/Gemfile are available."
+# Use the Gemfile from the website repository, fall back to the one from the image.
+if [ ! -f Gemfile ]; then
+  echo "Warning: No Gemfile in the website repository, using the one from the image."
+  export BUNDLE_GEMFILE=/opt/jekyll/Gemfile
+elif ! git ls-files --error-unmatch Gemfile.lock >/dev/null 2>&1; then
+  # Start from the gem versions installed in the image,
+  # so only gems missing from the image are resolved and installed.
+  # A Gemfile.lock tracked by the website repository is kept as it is.
+  cp /opt/jekyll/Gemfile.lock Gemfile.lock
 fi
+
+# Gems from the image are in /opt/gems, gems missing from the image are installed to /data/gems.
+# The directory is per Ruby version, because native extensions are built against it.
+# Directories for other Ruby versions are removed.
+GEMS_DIR="/data/gems/$(ruby -e 'print RUBY_VERSION')"
+mkdir -p "$GEMS_DIR"
+find /data/gems/ -mindepth 1 -maxdepth 1 ! -path "$GEMS_DIR" -exec rm -rf {} +
+# Keep the gem path from the image, it includes gems from Debian packages, such as webrick.
+export GEM_PATH="$GEMS_DIR:$(ruby -e 'print Gem.path.join(":")')"
+export GEM_HOME="$GEMS_DIR"
+export PATH="/opt/gems/bin:$PATH"
+
+# Install missing gems.
+bundle install --prefer-local
 
 # Build into a new directory, so the served site is never half written.
 BUILD_DIR="/data/site/$(date '+%Y%m%d-%H%M%S')-$(git rev-parse --short HEAD)"
