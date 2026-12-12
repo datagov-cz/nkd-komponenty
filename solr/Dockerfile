@@ -1,7 +1,7 @@
 # WARN Solr will start in SolrCloud mode by default in version 10,
 #   and you will have to provide --user-managed if you want to
 #   stay on the user-managed (aka. standalone) mode.
-FROM solr:9.8.1
+FROM solr:9.11.0
 
 # Entry point files.
 COPY --chown=solr:solr ./entrypoint/ /docker-entrypoint-initdb.d/
