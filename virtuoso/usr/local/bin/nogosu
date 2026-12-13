@@ -1,0 +1,13 @@
+#!/bin/sh
+#
+#  Replacement for $GOSU in the Virtuoso entrypoint.
+#  Called as: nogosu <user> <command> [args...]
+#
+#  Non-root: we can't switch user anyway, so drop <user> and run the command.
+#  Root:     use the real gosu so privileges are still dropped.
+#
+if [ "$(id -u)" -eq 0 ]; then
+    exec gosu "$@"
+fi
+shift
+exec "$@"
