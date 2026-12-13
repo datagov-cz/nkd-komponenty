@@ -3,10 +3,14 @@ FROM openlink/virtuoso-opensource-7:7.2.17
 # Copy init scripts.
 COPY --chmod=544 --chown=virtuoso:virtuoso ./initdb.d/ /initdb.d/
 
-# Update ownership of /database directory.
-RUN chown virtuoso:virtuoso /database
+# Since 7.2.17 initdb.d and settings are owned by root with 700, the
+# entrypoint running as virtuoso could not read the init scripts or
+# write the generated passwords.
+RUN chown virtuoso:virtuoso /database \
+    /opt/virtuoso-opensource/initdb.d \
+    /opt/virtuoso-opensource/settings
 
-# But since version 7.2.17 the entrypoint executes virtuoso-t as
+# Since version 7.2.17 the entrypoint executes virtuoso-t as
 # $GOSU virtuoso virtuoso-t -f
 # The idea is to privileges, which does not work when user is not root.
 # We provide custom do nothing implementation.
