@@ -25,8 +25,8 @@ ENV GOSU=/usr/local/bin/nogosu
 # it creates the database. Our entrypoint applies settings.ini and VIRT_*
 # variables on every start before calling the base entrypoint.
 # The first COPY creates /opt/nkd, its --chmod applies to the directory too.
-COPY --chmod=755 ./opt/nkd-entrypoint.sh ./opt/apply-settings.sh /opt/nkd/
-COPY --chmod=644 ./opt/settings.ini /opt/nkd/
+COPY --chmod=755 ./opt/nkd/nkd-entrypoint.sh ./opt/nkd/apply-settings.sh /opt/nkd/
+COPY --chmod=644 ./opt/nkd/settings.ini /opt/nkd/
 
 # A new database is created from the image sample with our settings.
 RUN cp /opt/virtuoso-opensource/installer/virtuoso.ini.sample /opt/nkd/virtuoso.ini \
