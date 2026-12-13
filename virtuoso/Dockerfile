@@ -1,5 +1,9 @@
 FROM openlink/virtuoso-opensource-7:7.2.17
 
+# Version 7.2.17 changed the virtuoso uid and gid from 1001 to 65532.
+# Keep 1001, so existing database volumes stay readable.
+RUN groupmod -g 1001 virtuoso && usermod -u 1001 -g 1001 virtuoso
+
 # Copy init scripts.
 COPY --chmod=544 --chown=virtuoso:virtuoso ./initdb.d/ /initdb.d/
 
