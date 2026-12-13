@@ -27,6 +27,7 @@ Při každém startu jsou do ní zapsány hodnoty v tomto pořadí:
 2. Proměnné prostředí `VIRT_{SEKCE}_{KLÍČ}`, které tak mají přednost před `/opt/nkd/settings.ini`.
 
 Ostatní ruční úpravy `/database/virtuoso.ini` zůstávají zachovány.
+Pokud `/database/virtuoso.ini` není zapisovatelný, nastavení se neaplikují a v logu je varování `virtuoso.ini is not writable`.
 
 ## Datová úložiště
 
@@ -43,11 +44,23 @@ Logy jsou zapisovány do `/database`.
 
 ## Vstupní body
 
+## Migrace
+
+### Z verze 7.2.16 na 7.2.17 (2026-12-13)
+
+Následující kroky se provádí jednou pro každé existující nasazení.
+Databáze vytvořené starším obrazem mají `/database/virtuoso.ini` pouze pro čtení, takže se nastavení neaplikují.
+Soubor je potřeba zpřístupnit pro zápis `chmod 600 /database/virtuoso.ini` a pod restartovat.
+
+```powershell
+kubectl exec -n <namespace> <pod> -- chmod 600 /database/virtuoso.ini
+```
+
 ## Poznámky pro vývoj
 
 ### Normalizace znaků s diakritikou
 
-Použití `XAnyNormalization = 3` umožňuje fulltextové hledání `zluty` najde i `žlutý`.
+Použití `XAnyNormalization = 3` umožňuje, aby fulltextové hledání `zluty` našlo i `žlutý`.
 Databáze vytvořená bez tohoto nastavení dostane nastavení při startu, ale existující fulltextový index zůstane v původní podobě.
 Hledání pak nenajde dříve indexované hodnoty s diakritikou, dokud správce index nepřestaví.
 Index lze přestavět v `isql` následujícími příkazy:
@@ -59,4 +72,3 @@ INSERT INTO DB.DBA.VTLOG_DB_DBA_RDF_OBJ (VTLOG_RO_ID, SNAPTIME, DMLTYPE)
 DB.DBA.VT_INC_INDEX_DB_DBA_RDF_OBJ ();
 checkpoint;
 ```
-
