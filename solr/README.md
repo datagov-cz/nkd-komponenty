@@ -10,8 +10,7 @@ Tato komponenta nevyžaduje žádnou konfiguraci.
 Obraz nastavuje:
 
 - `SOLR_MODULES=analysis-extras`, modul je potřebný pro `ICUCollationField` použité pro řazení v češtině a angličtině.
-- `SOLR_ENABLE_STREAM_BODY` a `SOLR_ENABLE_REMOTE_STREAMING`, viz `50-allow-http-requests.sh`.
-  Solr tak načítá data z URL uvedené v požadavku, proto musí být dostupný pouze uvnitř clusteru.
+- `SOLR_ENABLE_STREAM_BODY=true`.
 
 ## Datová úložiště
 
@@ -37,7 +36,6 @@ Skripty v `/docker-entrypoint-initdb.d/` spouští obraz Solr automaticky před 
   Pokud se hash v jádře liší od hashe šablony, je konfigurace jádra nahrazena šablonou a data jsou ponechána.
 
 - `50-allow-http-requests.sh`
-  Povolí načítání dat z HTTP požadavků, viz Konfigurace.
 
 ## Poznámky pro vývoj
 
