@@ -6,7 +6,12 @@ exec 2>&1
 
 # Report a failed update with a single line, the previous build is still served.
 on_exit() {
-  if [ $? -ne 0 ]; then
+  status=$?
+  # Remove the per-build copy of the Gemfile from the image, if any.
+  if [ -n "${IMAGE_GEMFILE_DIR:-}" ]; then
+    rm -rf "$IMAGE_GEMFILE_DIR"
+  fi
+  if [ $status -ne 0 ]; then
     current="$(readlink /data/site/current || echo none)"
     # Remove the unfinished build, unless the site was already switched to it.
     if [ -n "${BUILD_DIR:-}" ] && [ "$BUILD_DIR" != "$current" ]; then
@@ -29,7 +34,11 @@ git checkout --force origin/$GITHUB_BRANCH
 # Use the Gemfile from the website repository, fall back to the one from the image.
 if [ ! -f Gemfile ]; then
   echo "Warning: No Gemfile in the website repository, using the one from the image."
-  export BUNDLE_GEMFILE=/opt/jekyll/Gemfile
+  # Use a fresh copy outside the website repository for each build,
+  # so nothing is left behind that would be mistaken for the repository Gemfile.
+  IMAGE_GEMFILE_DIR="$(mktemp -d)"
+  cp /opt/jekyll/Gemfile /opt/jekyll/Gemfile.lock "$IMAGE_GEMFILE_DIR/"
+  export BUNDLE_GEMFILE="$IMAGE_GEMFILE_DIR/Gemfile"
 elif ! git ls-files --error-unmatch Gemfile.lock >/dev/null 2>&1; then
   # Start from the gem versions installed in the image,
   # so only gems missing from the image are resolved and installed.
