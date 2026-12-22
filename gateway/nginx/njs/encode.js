@@ -34,4 +34,76 @@ function escapeResourceIri(request) {
   return encodeURIComponent(iri);
 }
 
-export default { escapeRequestUri, escapeResourceIri };
+/**
+ * Guard for the Virtuoso /describe and /fct endpoints.
+ *
+ * description.vsp builds SPARQL by substituting the resource IRI into <%s> and
+ * only escapes space and double quote, so a '>' or a tab in the url/g/uri/graph
+ * parameter breaks out of the <IRI> and the injected SPARQL runs as the page's
+ * user (dba). The faceted browser cannot be switched to a non-dba user (its
+ * pages rely on dba name resolution), so we stop the breakout at the edge.
+ *
+ * Only the IRI parameters are inspected (url, g, uri, graph) plus the decoded
+ * path, in both the query string and an urlencoded POST/PUT body. The facet
+ * UI's own parameters (qxml, cmd, sid, ...) legitimately carry '<'/'>' and are
+ * left untouched. On a disallowed character, or a malformed percent-escape,
+ * the request is rejected with 400; otherwise it is passed to the upstream via
+ * the internal @describe_upstream location.
+ */
+// Control characters, space, and the SPARQL-structural set.
+const DESCRIBE_BAD = /[\x00-\x20<>"{}|^`\\%]/;
+const DESCRIBE_IRI_PARAMS = ['url', 'g', 'uri', 'graph'];
+
+function describeParamsClean(query) {
+  if (!query) {
+    return true;
+  }
+  const parts = query.split('&');
+  for (let i = 0; i < parts.length; i++) {
+    const eq = parts[i].indexOf('=');
+    const rawKey = eq < 0 ? parts[i] : parts[i].substring(0, eq);
+    const rawVal = eq < 0 ? '' : parts[i].substring(eq + 1);
+    let key;
+    try {
+      key = decodeURIComponent(rawKey).toLowerCase();
+    } catch (e) {
+      return false;
+    }
+    if (DESCRIBE_IRI_PARAMS.indexOf(key) < 0) {
+      continue;
+    }
+    let val;
+    try {
+      val = decodeURIComponent(rawVal.replace(/\+/g, ' '));
+    } catch (e) {
+      return false;
+    }
+    if (DESCRIBE_BAD.test(val)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function guardDescribe(request) {
+  // request.uri is percent-decoded, i.e. the bytes handed to Virtuoso;
+  // this covers the /describe/html/<iri> rewrite path too.
+  if (DESCRIBE_BAD.test(request.uri)) {
+    request.return(400);
+    return;
+  }
+  if (!describeParamsClean(request.variables.args)) {
+    request.return(400);
+    return;
+  }
+  if (request.method === 'POST' || request.method === 'PUT') {
+    // requestText is the buffered body; absent bodies are treated as clean.
+    if (!describeParamsClean(request.requestText)) {
+      request.return(400);
+      return;
+    }
+  }
+  request.internalRedirect('@describe_upstream');
+}
+
+export default { escapeRequestUri, escapeResourceIri, guardDescribe };

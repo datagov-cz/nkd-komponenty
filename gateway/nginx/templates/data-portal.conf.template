@@ -131,6 +131,18 @@ server {
   }
 
   location ~ ^/((fct|describe).*) {
+    include location-common.conf;
+
+    # Security: Handled by description.vsp which runs as dba.
+    # As we ca not change this we validate IRI parameters before proxying.
+    # See njs/encode.js.
+    if ($request_method !~ ^(GET|HEAD|POST)$) { return 405; }
+    js_content encode.guardDescribe;
+  }
+
+  # Internal upstream for /describe and /fct, reached only via guardDescribe.
+  location @describe_upstream {
+    internal;
     include proxy-common.conf;
     proxy_pass http://nkd-virtuoso-ndc:8890$uri$is_args$args;
     #
