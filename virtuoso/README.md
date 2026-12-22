@@ -4,7 +4,12 @@ Tento obraz je založený na [Virtuoso Open Source 7](https://hub.docker.com/r/o
 - Při vytvoření databáze je instalován [Faceted Browsing Service](https://vos.openlinksw.com/owiki/wiki/VOS/VirtuosoFacetsWebService) plugin.
 - Při vytvoření databáze je zapnut fulltextový index pro všechny literály v RDF datech, viz `initdb.d/55-enable-fulltext-index.sql`.
 - Nastavení ze `/opt/nkd/settings.ini` a proměnné `VIRT_*` jsou aplikovány při každém startu.
+- Nepoužívané HTTP endpointy s právy `dba` (`/conductor`, `/admin`, `/doc`, `/install`, `/sparql-auth`, `/sparql-graph-crud-auth`) jsou při každém startu odstraněny, viz `startup.d/50-harden-vhosts.sql`.
 - Uživatel `virtuoso` má UID a GID `1001` jako ve verzích do 7.2.16.
+
+Obraz má dva vstupní body a je určen pro běh ve dvou kontejnerech nad sdíleným adresářem `/database`.
+Init kontejner (`opt/nkd/nkd-entrypoint-init.sh`) databázi vytvoří, pokud ještě neexistuje, a poté skončí.
+Hlavní kontejner (`opt/nkd/nkd-entrypoint.sh`, výchozí vstupní bod) databázi už jen spouští; pokud neexistuje, skončí s chybou.
 
 ## Konfigurace
 
@@ -43,6 +48,14 @@ Logy jsou zapisovány do `/database`.
 - 8890 - HTTP
 
 ## Vstupní body
+
+- `opt/nkd/nkd-entrypoint-init.sh` - init kontejner: vytvoří databázi, pokud neexistuje, a skončí.
+- `opt/nkd/nkd-entrypoint.sh` - hlavní kontejner (výchozí): aplikuje `settings.ini`, `VIRT_*` a `/startup.d/*.sql`, pak spustí server.
+
+V Kubernetes se stejný obraz použije dvakrát.
+Jako `initContainers` s příkazem `["/opt/nkd/nkd-entrypoint-init.sh"]`.
+Jako hlavní kontejner s výchozím vstupním bodem.
+Oba kontejnery sdílejí svazek `/database`.
 
 ## Migrace
 
