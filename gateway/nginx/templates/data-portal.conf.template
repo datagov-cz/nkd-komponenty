@@ -75,6 +75,13 @@ server {
   location ~ ^/((zdroj|slovník).*) {
     include proxy-common.conf;
 
+    # Security: Reject non-read methods.
+    if ($request_method !~ ^(GET|HEAD)$) { return 405; }
+
+    # Security: Reject any structural/space/control character that
+    # could break out of the <IRI> in description.vsp.
+    if ($uri ~ "[\x00-\x20<>\x22{}|^\x60\\%]") { return 400; }
+
     if ($http_accept ~ "application/ld\+json") {
       rewrite (.*) https://$DATA_PORTAL_DOMAIN_NAME/sparql?query=define%20sql%3Adescribe-mode%20"CBD"%20%20DESCRIBE%20<$scheme://$host$request_uri>&output=application%2Fld%2Bjson ;
     }
