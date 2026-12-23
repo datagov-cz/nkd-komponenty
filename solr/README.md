@@ -28,6 +28,7 @@ Obraz nastavuje:
 
 - `SOLR_MODULES=analysis-extras`, modul je potřebný pro `ICUCollationField` použité pro řazení v češtině a angličtině.
 - `SOLR_ENABLE_STREAM_BODY=true`.
+- `-Ddisable.configEdit=true`, přidáno do `SOLR_OPTS`.
 
 ## Zabezpečení
 
@@ -76,6 +77,8 @@ Skripty v `/docker-entrypoint-initdb.d/` spouští obraz Solr automaticky před 
   Pokud se hash v jádře liší od hashe šablony, je konfigurace jádra nahrazena šablonou a data jsou ponechána.
 
 - `50-allow-http-requests.sh`
+
+- `60-disable-config-edit.sh`
 
 ## Poznámky pro vývoj
 
