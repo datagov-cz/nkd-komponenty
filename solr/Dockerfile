@@ -9,6 +9,14 @@ COPY --chown=solr:solr ./entrypoint/ /docker-entrypoint-initdb.d/
 # Copy core definitions.
 COPY --chown=solr:solr ./template/ /opt/template/
 
+# The main entrypoints.
+COPY --chmod=755 ./opt/nkd/nkd-entrypoint.sh ./opt/nkd/nkd-entrypoint-init.sh /opt/nkd/
+
+# Directory for security.json, shared by the init and the main container.
+# The base image runs as solr, which can not create it.
+USER root
+RUN mkdir -p /security && chown solr:solr /security && chmod 700 /security
+
 # Change user.
 USER solr
 
@@ -21,3 +29,6 @@ RUN /opt/hash_template.sh
 ENV SOLR_MODULES="analysis-extras"
 
 EXPOSE 8983
+
+ENTRYPOINT ["/opt/nkd/nkd-entrypoint.sh"]
+CMD ["solr-foreground"]

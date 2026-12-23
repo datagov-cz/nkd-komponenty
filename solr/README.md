@@ -3,19 +3,56 @@
 Solr v samostatném (user-managed) režimu s jádry pro vyhledávání.
 Každé jádro odpovídá jednomu adresáři v `template/`.
 
+Obraz má dva vstupní body a je určen pro běh ve dvou kontejnerech nad sdíleným adresářem `/security`.
+Init kontejner (`opt/nkd/nkd-entrypoint-init.sh`) vytvoří `/security/security.json` s uživateli a oprávněními a poté skončí.
+Hlavní kontejner (`opt/nkd/nkd-entrypoint.sh`, výchozí vstupní bod) spouští Solr; pokud soubor neexistuje, skončí s chybou.
+
 ## Konfigurace
 
-Tato komponenta nevyžaduje žádnou konfiguraci.
+Obsah `.env` souboru, hodnoty se předávají pouze init kontejneru:
+```ini
+# Uživatel pro čtení, používají katalog a formuláře.
+SOLR_READER_USER=
+SOLR_READER_PASSWORD=
+# Uživatel pro čtení a zápis, používá LP-ETL.
+SOLR_WRITER_USER=
+SOLR_WRITER_PASSWORD=
+```
+
+Všechny hodnoty jsou povinné, bez nich init kontejner skončí s chybou.
+Jména uživatelů se musí lišit a mohou obsahovat pouze písmena bez diakritiky, číslice, `.`, `_` a `-`.
+Hesla mohou obsahovat pouze tisknutelné ASCII znaky a nesmí být shodná se jménem uživatele.
+Změna se projeví po novém spuštění init kontejneru a restartu hlavního kontejneru.
 
 Obraz nastavuje:
 
 - `SOLR_MODULES=analysis-extras`, modul je potřebný pro `ICUCollationField` použité pro řazení v češtině a angličtině.
 - `SOLR_ENABLE_STREAM_BODY=true`.
 
+## Zabezpečení
+
+Solr používá [Basic Authentication](https://solr.apache.org/guide/solr/latest/deployment-guide/basic-authentication-plugin.html).
+
+| Operace                                    | Bez přihlášení | Čtení | Zápis |
+|--------------------------------------------|----------------|-------|-------|
+| Kontrola stavu (`/solr/admin/info/health`) |            ano |   ano |   ano |
+| Dotazy (`/select`, `/query`)               |             ne |   ano |   ano |
+| Zápis a mazání dokumentů (`/update`)       |             ne |    ne |   ano |
+| Správa jader, konfigurace, ostatní API     |             ne |    ne |    ne |
+
+Správa není dostupná žádnému uživateli, jádra a jejich konfigurace jsou součástí obrazu.
+Pro kontrolu stavu kontejneru je nutné použít `/solr/admin/info/health`, například `/solr/admin/info/system` není dostupné.
+Hlavní kontejner hesla nedostává, `security.json` obsahuje pouze jejich hashe.
+Hesla jsou přenášena bez šifrování, port 8983 nesmí být dostupný z veřejné sítě.
+
 ## Datová úložiště
 
 Data jsou uložena do adresáře `/var/solr/data` pro uživatele `8983:8983`.
 Adresář `/var/solr` je v obrazu deklarován jako volume.
+
+Adresář `/security` obsahuje `security.json` a sdílí jej init a hlavní kontejner.
+Není potřeba jej uchovávat, v Kubernetes stačí `emptyDir`.
+Hlavní kontejner jej má mít připojený pouze pro čtení.
 
 ## Logování
 
@@ -27,6 +64,9 @@ Logy jsou zapisovány na standardní výstup a do adresáře `/var/solr/logs` s 
 - 8983
 
 ## Vstupní body
+
+- `opt/nkd/nkd-entrypoint-init.sh` - init kontejner: vytvoří `/security/security.json` a skončí.
+- `opt/nkd/nkd-entrypoint.sh` - hlavní kontejner (výchozí): vytvoří odkaz `/var/solr/data/security.json` na `/security/security.json`, pak spustí Solr.
 
 Skripty v `/docker-entrypoint-initdb.d/` spouští obraz Solr automaticky před startem serveru.
 
