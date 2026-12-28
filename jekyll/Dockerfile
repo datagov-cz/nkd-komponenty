@@ -26,6 +26,7 @@ RUN bundle install
 
 # Configure nginx, the template is rendered on start by the nginx entrypoint.
 RUN rm /etc/nginx/conf.d/default.conf
+COPY ./nginx/conf.d/ /etc/nginx/conf.d/
 COPY ./nginx/templates/ /etc/nginx/templates/
 
 # Configure webhook.
