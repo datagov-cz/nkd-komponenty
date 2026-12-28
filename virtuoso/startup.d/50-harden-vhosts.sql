@@ -58,7 +58,7 @@ create procedure NKD_VERIFY_VHOSTS ()
   if (needed < 4)
     signal ('NKD03', 'vhost hardening removed a required endpoint');
 
-  log_message ('nkd: removed unused dba HTTP endpoints (conductor, admin, doc, install, sparql-auth, sparql-graph-crud-auth)');
+  log_message ('nkd: removed unused dba HTTP endpoints (conductor, admin, doc, install)');
 }
 ;
 

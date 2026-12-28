@@ -23,7 +23,7 @@ ENV GOSU=/usr/local/bin/nogosu
 
 # The main entrypoints, scripts and configuration.
 COPY --chmod=755 ./opt/nkd/nkd-entrypoint.sh ./opt/nkd/nkd-entrypoint-init.sh ./opt/nkd/apply-settings.sh /opt/nkd/
-COPY --chmod=644 ./opt/nkd/settings.ini /opt/nkd/
+COPY --chmod=644 ./opt/nkd/common.sh ./opt/nkd/settings.ini /opt/nkd/
 
 # Startup SQL applied on every start sits next to /initdb.d
 # so the create-once and every-start scripts are a pair.
