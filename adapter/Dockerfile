@@ -22,7 +22,7 @@ COPY --from=ms-adapter --chown=nkd:nkd /opt/ms-adapter/ /opt/ms-adapter/
 # Copy isds-adapter and configuration.
 COPY --from=isds-adapter --chown=nkd:nkd /opt/isds-adapter/ /opt/isds-adapter/
 COPY --chown=nkd:nkd ./isds-adapter/configuration.properties /opt/isds-adapter/
-RUN mkdir log \
+RUN mkdir /opt/isds-adapter/certificates \
   && chown -R nkd:nkd /opt/isds-adapter/certificates
 
 # Create data directory and set access.
